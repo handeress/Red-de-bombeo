@@ -14,10 +14,10 @@ Crear una experiencia 3D clara y rápida del sistema de agua de Casa Guake parti
 
 ### Fase 0 — Preparación y control del entorno
 1. Confirmar acceso al repositorio, integridad de IFC y lectura de PDFs y DOCX.
-2. Preparar renderizador en navegador real con WebGL activo y capturas automatizadas.
+2. Preparar un renderizador comprobable en navegador real (WebGL si disponible; Canvas 2D como alternativa comprobada) y capturas automatizadas.
 3. Ejecutar una prueba pequeña de render, ratón, táctil y captura.
 4. Registrar plataforma, versión de navegador, tamaño de pantalla y errores de consola.
-CONDICIÓN DE SALIDA: WebGL realmente activo y capturas visibles. Si falla, NO se inicia la publicación del visor ni se afirma que quedó probado.
+CONDICIÓN DE SALIDA: renderización real del IFC con capturas visibles, prueba de controles y ausencia de errores. Canvas 2D, comprobado con Chromium/Playwright, satisface esta condición para la primera entrega. Si falla, NO se publica.
 
 ### Fase 1 — Inventario y conversión fiel del IFC
 1. Leer entidades y geometría del IFC; distinguir terreno, muros, cubiertas, tanques, marcas de paneles, depósitos y bloques.
@@ -65,7 +65,7 @@ ENTREGA 3: visor completo y publicado, sin pedirle al usuario que descubra error
 
 | Prueba | Acción medible | Resultado obligatorio |
 |---|---|---|
-| QA-ENV-01 | Abrir navegador real y crear contexto WebGL | WebGL activo; no error de render |
+| QA-ENV-01 | Abrir navegador real y ejecutar el renderizador elegido | Dibujos visibles en Canvas 2D o WebGL, sin errores de render; evidencia de captura |
 | QA-CAM-01 | Arrastrar modo Mover 120 px derecha | Punto de referencia se desplaza a la derecha en píxeles de pantalla |
 | QA-CAM-02 | Arrastrar modo Mover 120 px arriba | Punto de referencia se desplaza hacia arriba en pantalla |
 | QA-CAM-03 | Arrastrar izquierda y abajo | Direcciones respectivas correctas |
@@ -103,7 +103,7 @@ ENTREGA 3: visor completo y publicado, sin pedirle al usuario que descubra error
 - Lista de incidencias enlazada a requisito y a captura, corregida antes de liberar.
 
 ## Bloqueador ya comprobado (7 de diciembre de 2026)
-El navegador Chromium está instalado en el entorno de trabajo, pero el ensayo con Playwright NO consiguió crear contexto WebGL. No se oculta ni se considera aprobada la fase 0. Primero se debe conseguir una ruta de pruebas de render real (por software o navegador con GPU), y comprobarlo con capturas. No subir un visor como "funcionando" hasta superar este bloqueo.
+El Chromium del entorno no pudo crear un contexto WebGL. Se resolvió el bloqueo de **comprobación visual**, no el de WebGL: la primera entrega se implementó en Canvas 2D, y pasó 32 pruebas con capturas reales en Chromium para escritorio y móvil. La representación y los controles de la primera entrega están comprobados en ese motor, no en el dispositivo físico del usuario. Cualquier futura sustitución del motor gráfico requerirá repetir las mismas pruebas.
 
 ## Política de entrega
 CERO publicaciones no probadas. CERO sustituciones en main por ensayo y error. CERO preguntas redundantes al usuario. Los datos que aún no existen se anotan como no confirmados, sin fabricar geometría precisa.

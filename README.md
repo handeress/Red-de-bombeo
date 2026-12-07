@@ -1,12 +1,23 @@
-# Red de bombeo — Casa Guake
+# Red de bombeo · Casa Guake
 
-Repositorio nuevo para reconstruir desde cero el visor 3D del sistema de agua de Casa Guake.
+Reconstrucción desde cero del visor del proyecto Casa Guake (Suesca).
 
-**Estado actual: PLANIFICACIÓN Y CONTROL DE CALIDAD. No hay una aplicación publicada ni validada.**
+## Primera entrega disponible: visor base
 
-- [Especificación obligatoria](ESPECIFICACION_OBLIGATORIA.md): todas las instrucciones del usuario y correcciones, reunidas con prioridad de fuentes.
-- [Plan de trabajo y pruebas](PLAN_Y_PRUEBAS.md): etapas, pruebas de cámara, pruebas de calidad visual y condiciones de publicación.
+[**Abrir el visor**](https://handeress.github.io/Red-de-bombeo/) (cuando GitHub Pages esté activo).
 
-La primera versión deberá mostrar **únicamente el visor IFC correcto y navegable**, sin sistema hidráulico adicional. La siguiente versión incorporará los componentes y recorridos; después la información técnica.
+- Vista 3D interactiva del terreno recortado, tanques y construcciones del IFC original.
+- Girar, Mover, zoom al cursor, planta, perfil, centrar y enfoque de zonas.
+- Navegación con mouse, pantalla táctil y gesto de dos dedos.
+- Los controles y la representación se probaron en Chromium con capturas en PC y móvil, empleando Canvas 2D. No depende de WebGL.
+- No se han añadido redes hidráulicas ni equipos; se publicarán en fases posteriores, tras revisar las fuentes y pasar las pruebas.
 
-No se trasladarán archivos del visor fallido, ni se publicarán los documentos originales de proyecto. Ningún index.html se creará en main hasta superar las pruebas de render y navegación.
+**Activar GitHub Pages:** Settings → Pages → Deploy from a branch → main → /(root) → Save.
+
+## Especificación, proceso y verificación
+
+- [Instrucciones obligatorias](ESPECIFICACION_OBLIGATORIA.md)
+- [Plan y controles de aceptación](PLAN_Y_PRUEBAS.md)
+- [Pruebas ejecutadas en la entrega base](PRUEBAS_ENTREGA_BASE.md)
+
+El IFC y los documentos originales no se publican. El visor incluye exclusivamente una representación gráfica derivada del IFC. No constituye un modelo medible ni un plano constructivo.

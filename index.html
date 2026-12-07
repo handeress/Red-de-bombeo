@@ -82,7 +82,7 @@ const camera={az:-2.85,el:.68,target:[11.0,-84.0,.2],scale:15,width:800,height:6
 const pointers=new Map();
 let geom=null,scheduled=false,initialized=false,renderTime=0;
 const landmarks={tanks:[-8.15,-69.35,3.2],cabin:[13.95,-86.2,1.5],blocks:[26.8,-92.7,-.2]};
-const MARKERS={A1:{name:'Tanques',pos:[-8.1,-69.2,4.25],color:'#2f5f9c',zoom:31},A2:{name:'Caja bomba',pos:[14.7,-93.4,-1.3],color:'#2b6f7d',zoom:34},A3:{name:'Paneles',pos:[11.2,-85.4,3.52],color:'#345f88',zoom:36},A4:{name:'Depósito eléctrico',pos:[14.45,-82.7,3.95],color:'#55606e',zoom:37},A5:{name:'Presurizador',pos:[13.15,-86.2,2.75],color:'#9a5c37',zoom:40},A6:{name:'Reductora',pos:[13.4,-88.4,1.7],color:'#7a7a7a',zoom:40},CAL:{name:'Calentador solar',pos:[14.9,-82.8,4.3],color:'#a56445',zoom:35},Z2:{name:'Bloque 2',pos:[20.0,-93.2,-0.3],color:'#666666',zoom:31},Z3:{name:'Bloque 3',pos:[29.5,-92.0,-1.2],color:'#666666',zoom:29}};
+const MARKERS={A1:{name:'Tanques',pos:[-8.1,-69.2,4.25],color:'#2f5f9c',zoom:31},A2:{name:'Caja enterrada junto a la acometida de la cabaña',pos:[14.7,-93.4,-1.3],color:'#2b6f7d',zoom:34},A3:{name:'Paneles',pos:[11.2,-85.4,3.52],color:'#345f88',zoom:36},A4:{name:'Depósito eléctrico',pos:[14.45,-82.7,3.95],color:'#55606e',zoom:37},A5:{name:'Presurizador de agua caliente',pos:[13.15,-86.2,2.75],color:'#9a5c37',zoom:40},A6:{name:'Reductora',pos:[13.4,-88.4,1.7],color:'#7a7a7a',zoom:40},CAL:{name:'Calentador solar',pos:[14.9,-82.8,4.3],color:'#a56445',zoom:35},Z2:{name:'Bloque 2',pos:[20.0,-93.2,-0.3],color:'#666666',zoom:31},Z3:{name:'Bloque 3',pos:[29.5,-92.0,-1.2],color:'#666666',zoom:29}};
 let selectedMarker=null;
 function axes(){
  const ca=Math.cos(camera.az),sa=Math.sin(camera.az),ce=Math.cos(camera.el),se=Math.sin(camera.el);
@@ -205,7 +205,7 @@ function drawMarker(ax){
  const m=MARKERS[selectedMarker];
  const p=project(m.pos[0],m.pos[1],m.pos[2],ax);
  if(p[0]<0||p[0]>camera.width||p[1]<0||p[1]>camera.height)return;
- const label=selectedMarker+' · '+m.name;
+ const label=selectedMarker;
  ctx.save();ctx.fillStyle=m.color;ctx.strokeStyle='#fff';ctx.lineWidth=2;
  ctx.beginPath();ctx.arc(p[0],p[1],6,0,Math.PI*2);ctx.fill();ctx.stroke();
  ctx.font='600 12px system-ui,-apple-system,Segoe UI,sans-serif';
@@ -263,6 +263,7 @@ for(const btn of document.querySelectorAll('[data-mark]'))btn.onclick=()=>{
  const key=btn.dataset.mark,m=MARKERS[key];
  if(!m)return;
  selectedMarker=key;
+ $('note').textContent=key+' · '+m.name+' · ubicación gráfica, no replanteo';
  camera.target=[...m.pos];
  camera.scale=m.zoom;
  requestDraw();

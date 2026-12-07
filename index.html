@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <meta name="theme-color" content="#f5f7f7" />
-<title>Casa Guake · Visor IFC base (recorte verificado)</title>
+<title>Casa Guake · Red de bombeo · Geometría sólida</title>
 <style>
 :root{color-scheme:light;--navy:#163449;--ink:#263743;--pale:#eef2f3;--muted:#71808b;--line:#dce3e5;--accent:#205f80}
 *{box-sizing:border-box}
@@ -33,7 +33,7 @@ button:active{transform:translateY(1px)}
 </style>
 </head>
 <body>
-<header><strong>CASA GUAKE · Visor IFC</strong><span>Modelo base · sin instalaciones añadidas</span></header>
+<header><strong>CASA GUAKE · Visor IFC</strong><span>IFC original · superficies sólidas</span></header>
 <div id="stage">
   <canvas id="model" aria-label="Visor tridimensional interactivo del IFC de Casa Guake" tabindex="0"></canvas>
   <div id="loading">Preparando geometría del IFC…</div>
@@ -56,7 +56,12 @@ button:active{transform:translateY(1px)}
     <button data-focus="cabin" title="Acercar a la primera cabaña">Cabaña</button>
     <button data-focus="blocks" title="Acercar a los bloques posteriores">Bloques</button>
   </div>
-  <div id="note">Rueda: zoom al cursor · Botón derecho: mover · Dos dedos: desplazar y ampliar</div>
+  <div class="actions" aria-label="Localizadores del sistema" id="markersBar">
+    <button data-mark="A1">A1</button><button data-mark="A2">A2</button><button data-mark="A3">A3</button>
+    <button data-mark="A4">A4</button><button data-mark="A5">A5</button><button data-mark="A6">A6</button>
+    <button data-mark="CAL">CAL</button><button data-mark="Z2">Z2</button><button data-mark="Z3">Z3</button>
+  </div>
+  <div id="note">Rueda: zoom al cursor · Botón derecho: mover · Dos dedos: zoom/desplazar · Superficies sólidas</div>
 </footer>
 <script>
 'use strict';
@@ -77,6 +82,8 @@ const camera={az:-2.85,el:.68,target:[11.0,-84.0,.2],scale:15,width:800,height:6
 const pointers=new Map();
 let geom=null,scheduled=false,initialized=false,renderTime=0;
 const landmarks={tanks:[-8.15,-69.35,3.2],cabin:[13.95,-86.2,1.5],blocks:[26.8,-92.7,-.2]};
+const MARKERS={A1:{name:'Tanques',pos:[-8.1,-69.2,4.25],color:'#2f5f9c',zoom:31},A2:{name:'Caja bomba',pos:[14.7,-93.4,-1.3],color:'#2b6f7d',zoom:34},A3:{name:'Paneles',pos:[11.2,-85.4,3.52],color:'#345f88',zoom:36},A4:{name:'Depósito eléctrico',pos:[14.45,-82.7,3.95],color:'#55606e',zoom:37},A5:{name:'Presurizador',pos:[13.15,-86.2,2.75],color:'#9a5c37',zoom:40},A6:{name:'Reductora',pos:[13.4,-88.4,1.7],color:'#7a7a7a',zoom:40},CAL:{name:'Calentador solar',pos:[14.9,-82.8,4.3],color:'#a56445',zoom:35},Z2:{name:'Bloque 2',pos:[20.0,-93.2,-0.3],color:'#666666',zoom:31},Z3:{name:'Bloque 3',pos:[29.5,-92.0,-1.2],color:'#666666',zoom:29}};
+let selectedMarker=null;
 function axes(){
  const ca=Math.cos(camera.az),sa=Math.sin(camera.az),ce=Math.cos(camera.el),se=Math.sin(camera.el);
  return {right:[-sa,ca,0],up:[-se*ca,-se*sa,ce],eye:[ce*ca,ce*sa,se]};
@@ -125,54 +132,104 @@ function faceProject(data,offset,ax){
  const wx=(data[offset]+data[offset+3]+data[offset+6])/3,wy=(data[offset+1]+data[offset+4]+data[offset+7])/3;
  return {a,b,c,color:Math.floor(data[offset+9]),depth:(a[2]+b[2]+c[2])/3,idx:offset,wx,wy};
 }
-function renderFaces(tris){
- tris.sort((a,b)=>{const da=Math.round(a.depth*8), db=Math.round(b.depth*8); return da===db ? a.idx-b.idx : da-db;});
- for(const f of tris){
-   ctx.fillStyle=STYLES[f.color];
-   ctx.beginPath();ctx.moveTo(f.a[0],f.a[1]);ctx.lineTo(f.b[0],f.b[1]);ctx.lineTo(f.c[0],f.c[1]);ctx.closePath();ctx.fill();
-   if(f.color<9 && camera.scale<22){ctx.strokeStyle=STYLES[f.color];ctx.lineWidth=1.1;ctx.stroke();}
+// RENDERIZACIÓN CORRECTA: búfer de profundidad por píxel, sin transparencias ni orden aproximado de caras.
+// El motor utiliza los triángulos IFC sin modificar las dimensiones de sus vértices.
+const fb={canvas:document.createElement('canvas'),ctx:null,image:null,depth:null,w:0,h:0,ratio:1};
+fb.ctx=fb.canvas.getContext('2d',{alpha:false,willReadFrequently:false});
+const RGB=STYLES.map(s=>{const h=s.slice(1);return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]});
+// Los dos tonos topográficos se unifican para evitar una apariencia de facetas artificiales.
+for(let k=0;k<9;k++) RGB[k]=[157,161,155];
+function frameSetup(){
+ const ratio=Math.min(window.devicePixelRatio||1,1.55, 1500/Math.max(camera.width,camera.height));
+ const w=Math.max(1,Math.round(camera.width*ratio)),h=Math.max(1,Math.round(camera.height*ratio));
+ if(fb.w!==w||fb.h!==h){
+   fb.w=w;fb.h=h;fb.ratio=ratio;
+   fb.canvas.width=w;fb.canvas.height=h;
+   fb.image=fb.ctx.createImageData(w,h);
+   fb.depth=new Float32Array(w*h);
+ }
+ const arr=fb.image.data;
+ for(let i=0;i<arr.length;i+=4){arr[i]=231;arr[i+1]=235;arr[i+2]=237;arr[i+3]=255;}
+ fb.depth.fill(-1e20);
+}
+function paintTriangle(data,off,ax){
+ const ca=data[off+9]|0;
+ const p0=projectTriplet(data,off,ax),p1=projectTriplet(data,off+3,ax),p2=projectTriplet(data,off+6,ax);
+ const r=fb.ratio;
+ const x0=p0[0]*r,y0=p0[1]*r,x1=p1[0]*r,y1=p1[1]*r,x2=p2[0]*r,y2=p2[1]*r;
+ const den=(y1-y2)*(x0-x2)+(x2-x1)*(y0-y2);
+ if(Math.abs(den)<0.00005) return;
+ const ix0=Math.max(0,Math.floor(Math.min(x0,x1,x2))), ix1=Math.min(fb.w-1,Math.ceil(Math.max(x0,x1,x2)));
+ const iy0=Math.max(0,Math.floor(Math.min(y0,y1,y2))), iy1=Math.min(fb.h-1,Math.ceil(Math.max(y0,y1,y2)));
+ if(ix1<ix0||iy1<iy0) return;
+ const a0=(y1-y2)/den,b0=(x2-x1)/den,c0=((x1*y2)-(x2*y1))/den;
+ const a1=(y2-y0)/den,b1=(x0-x2)/den,c1=((x2*y0)-(x0*y2))/den;
+ const arr=fb.image.data,zbuf=fb.depth,rr=RGB[ca]||RGB[9],w=fb.w;
+ const z2=p2[2],zd0=p0[2]-z2,zd1=p1[2]-z2;
+ // Para cerrar juntas subpíxel entre caras coplanares, se permite una tolerancia de borde mínima.
+ const eps=-0.00025;
+ for(let y=iy0;y<=iy1;y++){
+   let w0=a0*(ix0+0.5)+b0*(y+0.5)+c0;
+   let w1=a1*(ix0+0.5)+b1*(y+0.5)+c1;
+   const row=y*w;
+   for(let x=ix0;x<=ix1;x++,w0+=a0,w1+=a1){
+     const w2=1-w0-w1;
+     if(w0<eps||w1<eps||w2<eps)continue;
+     const idx=row+x,z=z2+w0*zd0+w1*zd1;
+     // Los elementos constructivos priman sobre el terreno cuando están casi coplanares.
+     const bias=ca>=9?0.0007:0;
+     if(z+bias<=zbuf[idx]+0.0001)continue;
+     zbuf[idx]=z+bias;
+     const px=idx*4;
+     arr[px]=rr[0];arr[px+1]=rr[1];arr[px+2]=rr[2];
+   }
  }
 }
-function renderSegments(data,ax,stroke,alpha,width){
- ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.lineCap='round';
- ctx.beginPath();
+function contourPlan(data,ax){
+ const arr=fb.image.data,zbuf=fb.depth, W=fb.w,H=fb.h,r=fb.ratio;
  for(let i=0;i<data.length;i+=6){
    const a=projectTriplet(data,i,ax),b=projectTriplet(data,i+3,ax);
-   if(Math.max(a[0],b[0])<0||Math.min(a[0],b[0])>camera.width||Math.max(a[1],b[1])<0||Math.min(a[1],b[1])>camera.height)continue;
-   ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
+   const x0=a[0]*r,y0=a[1]*r,x1=b[0]*r,y1=b[1]*r;
+   const num=Math.ceil(Math.hypot(x1-x0,y1-y0));if(num<1)continue;
+   for(let k=0;k<=num;k++){
+     const t=k/num,x=Math.round(x0+(x1-x0)*t),y=Math.round(y0+(y1-y0)*t);
+     if(x<0||x>=W||y<0||y>=H)continue;
+     const idx=y*W+x,z=a[2]+(b[2]-a[2])*t;
+     if(Math.abs(zbuf[idx]-z)>0.25)continue;
+     const p=idx*4;arr[p]=112;arr[p+1]=119;arr[p+2]=111;
+   }
  }
- ctx.stroke();ctx.restore();
 }
-function renderTerrainContours(data,ax,stroke,alpha,width){
- ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.lineCap='round';
- ctx.beginPath();
- for(let i=0;i<data.length;i+=6){
-   const mx=(data[i]+data[i+3])/2,my=(data[i+1]+data[i+4])/2;
-   // Already clipped to the selected polygon in the geometry data.
-   const a=projectTriplet(data,i,ax),b=projectTriplet(data,i+3,ax);
-   if(Math.max(a[0],b[0])<0||Math.min(a[0],b[0])>camera.width||Math.max(a[1],b[1])<0||Math.min(a[1],b[1])>camera.height)continue;
-   ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
- }
- ctx.stroke();ctx.restore();
+function drawMarker(ax){
+ if(!selectedMarker||!MARKERS[selectedMarker])return;
+ const m=MARKERS[selectedMarker];
+ const p=project(m.pos[0],m.pos[1],m.pos[2],ax);
+ if(p[0]<0||p[0]>camera.width||p[1]<0||p[1]>camera.height)return;
+ const label=selectedMarker+' · '+m.name;
+ ctx.save();ctx.fillStyle=m.color;ctx.strokeStyle='#fff';ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(p[0],p[1],6,0,Math.PI*2);ctx.fill();ctx.stroke();
+ ctx.font='600 12px system-ui,-apple-system,Segoe UI,sans-serif';
+ const tw=ctx.measureText(label).width+18;
+ const bx=Math.max(8,Math.min(camera.width-tw-8,p[0]+10)),by=Math.max(22,p[1]-16);
+ ctx.fillStyle='#fff';ctx.strokeStyle='rgba(51,74,91,0.28)';ctx.lineWidth=1;
+ ctx.beginPath();ctx.roundRect(bx,by-20,tw,22,7);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#28404e';ctx.fillText(label,bx+9,by-5);ctx.restore();
 }
 function draw(){
  scheduled=false;if(!geom)return;
- const t0=performance.now(),ax=axes();
- ctx.fillStyle='#e7ebed';ctx.fillRect(0,0,camera.width,camera.height);
- const land=[],buildings=[];
- for(let i=0;i<geom.faces.length;i+=10){
-   const isTerrain=geom.faces[i+9]<9;
-   if(isTerrain&&!camera.showTerrain)continue;
-   const f=faceProject(geom.faces,i,ax);
-   if(!f)continue;
-   (isTerrain?land:buildings).push(f);
+ const t0=performance.now(), ax=axes();
+ frameSetup();
+ const data=geom.faces;
+ for(let i=0;i<data.length;i+=10){
+   if(!camera.showTerrain && data[i+9]<9)continue;
+   paintTriangle(data,i,ax);
  }
- // Draw terrain first to avoid the main buildings being hidden under distant ground faces.
- renderFaces(land);
- if(camera.showTerrain && camera.scale<34) renderTerrainContours(geom.contours,ax,'#52615d',.24,0.85);
- renderFaces(buildings);
- // Carefully restrained crease lines keep walls/roofs distinguishable without dark silhouettes.
- if(camera.scale<48) renderSegments(geom.edges,ax,'#55483c',camera.scale<28?.28:.18,camera.scale<28?.72:.6);
+ if(camera.showTerrain && Math.abs(camera.el)>1.48)contourPlan(geom.contours,ax);
+ fb.ctx.putImageData(fb.image,0,0);
+ ctx.save();ctx.imageSmoothingEnabled=true;
+ ctx.drawImage(fb.canvas,0,0,camera.width,camera.height);
+ ctx.restore();
+ drawMarker(ax);
  renderTime=performance.now()-t0;
 }
 function pan(dx,dy){
@@ -201,6 +258,14 @@ $('side').onclick=()=>setCamera(-Math.PI/2,.16);
 $('home').onclick=()=>{camera.az=-2.85;camera.el=.68;camera.showTerrain=true;$('terrain').setAttribute('aria-pressed','true');setMode('rotate');fitAll()};
 for(const btn of document.querySelectorAll('[data-focus]'))btn.onclick=()=>{
  const p=landmarks[btn.dataset.focus];camera.target=[...p];camera.scale=btn.dataset.focus==='tanks'?31:34;requestDraw();
+};
+for(const btn of document.querySelectorAll('[data-mark]'))btn.onclick=()=>{
+ const key=btn.dataset.mark,m=MARKERS[key];
+ if(!m)return;
+ selectedMarker=key;
+ camera.target=[...m.pos];
+ camera.scale=m.zoom;
+ requestDraw();
 };
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});});

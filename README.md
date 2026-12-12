@@ -1,33 +1,34 @@
 # Red de bombeo · Casa Guake
 
-Visor interactivo de la propuesta del sistema hidráulico de Casa Guake en Suesca. Geometría del IFC conservada como base **gráfica**, sin usarla para medir.
+Aplicación interactiva de presentación técnica del sistema de agua de Casa Guake (Suesca).
 
-## Aplicación
+## Visor
 
-**[Abrir visor](https://handeress.github.io/Red-de-bombeo/)**
+**[Abrir el visor](https://handeress.github.io/Red-de-bombeo/)** (GitHub Pages)
 
-Fase 3: redes y equipos incorporados sobre el visor base, con circuitos distinguibles y secciones visuales de los equipos. Funciona en PC y móvil con Canvas 2D.
+### Novedad: inspección detallada de A2
 
-### Interacción
-- Girar, Mover, zoom al cursor o pellizco táctil; Planta, Perfil, 3D y Centrar.
-- Botones para activar/desactivar **Equipos, Fría, Jardín, Caliente, Eléctrica, Terreno y Edificios**.
-- Seleccionar **A1–A6**, CAL, Z2 o Z3 para localizar un conjunto. Al seleccionar A2/A4/A5/A6 se ocultan temporalmente terreno, edificios y circuitos externos para mostrar el interior del equipo; **Centrar** restaura las capas.
-- No se incluye ningún botón ni animación de flujo.
+Desde el visor general pulsa **Explorar caja A2** (o selecciona A2). Se abre una vista de la caja enterrada, con tapa retirada y componentes diferenciados:
 
-### Circuitos representados
-- Tres tanques existentes (3 × 1.000 L), dos flotadores de alarma.
-- Desde tanques a la caja: 3/4 por gravedad y 1/2 de jardín, paralelas **en la misma zanja**. Se dibujan separadas solo para poder distinguirlas. Llave de jardín cerca de la primera cabaña.
-- Caja enterrada junto a acometida de la primera cabaña: bomba 24 V, tanque hidroneumático, filtro, control de presión, bypass y válvulas, mostrados en corte gráfico.
-- Fría presurizada hacia la primera cabaña y bloques 2/3, con recorrido por terreno y subidas directas.
-- Derivación fría a calentador existente con reductora de 15 psi.
-- Caliente únicamente a la ducha y al lavaplatos de la **primera cabaña**, pasando por el presurizador A5 en cielo raso.
-- Dos paneles existentes marcados en el IFC (sin duplicarlos), controlador, baterías, protecciones y señalización de alarma en depósito A4; cableado y señales en capa eléctrica.
+- bomba de diafragma 24 V, cuerpo, cabezal y soportes;
+- hidrotanque de 24 L, filtro tipo Y, manómetro, presostato de baja, cheque y llaves;
+- bypass por gravedad, entrada y salida de la red, conexiones y drenaje.
 
-**Nota:** las tuberías enterradas se representan próximas a la superficie para facilitar la lectura. Sus posiciones, longitudes y secciones de visualización son esquemáticas, NO constituyen un plano de obra. Las dimensiones del IFC no son confiables para construcción.
+Puedes girar, desplazar, acercar, cambiar a planta o perfil, tocar una pieza directamente y consultar su función, datos y conexiones **debajo del 3D**. **Volver al proyecto** recupera la vista general.
 
-### Documentación
+**Alcance real:** las piezas representan su forma y función; no son modelos exactos de fabricante ni planos de construcción. Se conserva sin cambios la geometría original del IFC y la red general preexistente; esta primera ampliación se concentra en **A2**.
+
+La escena general abre con circuitos apagados para evitar que las tuberías tapen las construcciones. Puedes activar cada red cuando la necesites. No existe control ni animación de flujo.
+
+## Documentación
+
 - [Especificación obligatoria](ESPECIFICACION_OBLIGATORIA.md)
 - [Plan de trabajo](PLAN_Y_PRUEBAS.md)
-- [Control de calidad de esta fase](QA_INSTALACIONES_FASE3.md)
+- [Pruebas de inspección A2](QA_A2_DETALLE.md)
+- [Control de calidad de la fase hidráulica previa](QA_INSTALACIONES_FASE3.md)
 
-Los archivos originales IFC, PDF y DOCX no se publican en el repositorio. La siguiente etapa incorporará fichas técnicas detalladas, información de componentes, justificaciones frente a SGE y presupuesto debajo del 3D.
+Fuentes de proyecto: `Bombeo.ifc`, `Proyecto Guake.pdf`, `Suesca sistema de agua V2.docx` y correcciones posteriores del propietario. Estos documentos originales **no se publican**. El IFC se emplea solo como base gráfica y no como fuente de medidas fiables.
+
+## Estado de desarrollo
+
+La instalación **A2 ya tiene un modelo de inspección detallado**. Todavía está pendiente dar ese mismo nivel de reconocimiento visual a los demás equipos y completar las fichas técnicas del sistema, los cambios frente a SGE y la sección de presupuesto.

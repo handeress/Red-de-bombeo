@@ -20,10 +20,6 @@ Puedes girar, desplazar, acercar, cambiar a planta o perfil, tocar una pieza dir
 
 La escena general abre con circuitos apagados para evitar que las tuberías tapen las construcciones. Puedes activar cada red cuando la necesites. No existe control ni animación de flujo.
 
-### Esquema de funcionamiento (3D)
-
-**[Abrir el esquema](https://handeress.github.io/Red-de-bombeo/funcionamiento.html)**: recorrido del agua de los tanques a la caja de la bomba, la torre del calentador, el presurizador y la ducha, con el sistema solar de 24 V y la alarma. Esquema: la distancia tanques – cabaña está acortada y el depósito, la ducha y los paneles van en posición esquemática; las cotas son las de obra.
-
 ## Documentación
 
 - [Especificación obligatoria](ESPECIFICACION_OBLIGATORIA.md)
